@@ -18,6 +18,9 @@ use Ibexa\Contracts\Core\Persistence\Content\VersionInfo;
  * for gateway based storages. Every call goes to the decorated storage. The gateway is injected, as RichTextStorage
  * redeclares its protected `$gateway` property, which then can't be read here.
  *
+ * Ibexa 5 removed the `$context` parameters and getIndexData() from the storage contract, the optional
+ * parameters and the method keep the class compatible with Ibexa 4.6 and 5.
+ *
  * @extends \Ibexa\Contracts\Core\FieldType\GatewayBasedStorage<\Ibexa\Contracts\Core\FieldType\StorageGatewayInterface>
  */
 final class FieldStorage extends GatewayBasedStorage
@@ -30,17 +33,17 @@ final class FieldStorage extends GatewayBasedStorage
         parent::__construct($gateway);
     }
 
-    public function storeFieldData(VersionInfo $versionInfo, Field $field, array $context): mixed
+    public function storeFieldData(VersionInfo $versionInfo, Field $field, array $context = []): mixed
     {
         return $this->innerStorage->storeFieldData($versionInfo, $field, $context);
     }
 
-    public function getFieldData(VersionInfo $versionInfo, Field $field, array $context): mixed
+    public function getFieldData(VersionInfo $versionInfo, Field $field, array $context = []): mixed
     {
         return $this->innerStorage->getFieldData($versionInfo, $field, $context);
     }
 
-    public function deleteFieldData(VersionInfo $versionInfo, array $fieldIds, array $context): mixed
+    public function deleteFieldData(VersionInfo $versionInfo, array $fieldIds, array $context = []): mixed
     {
         $this->locationCleaner->collect($versionInfo, $fieldIds);
 
@@ -52,12 +55,12 @@ final class FieldStorage extends GatewayBasedStorage
         return $this->innerStorage->hasFieldData();
     }
 
-    public function getIndexData(VersionInfo $versionInfo, Field $field, array $context): mixed
+    public function getIndexData(VersionInfo $versionInfo, Field $field, array $context = []): mixed
     {
         return $this->innerStorage->getIndexData($versionInfo, $field, $context);
     }
 
-    public function copyLegacyField(VersionInfo $versionInfo, Field $field, Field $originalField, array $context): mixed
+    public function copyLegacyField(VersionInfo $versionInfo, Field $field, Field $originalField, array $context = []): mixed
     {
         return $this->innerStorage->copyLegacyField($versionInfo, $field, $originalField, $context);
     }

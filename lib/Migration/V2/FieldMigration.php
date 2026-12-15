@@ -8,12 +8,15 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\EntityManagerInterface;
+use Ibexa\Core\Persistence\Legacy\Content\Gateway as ContentGateway;
+use Ibexa\Core\Persistence\Legacy\Content\Type\Gateway as ContentTypeGateway;
 use Netgen\RemoteMedia\API\Factory\RemoteResource as RemoteResourceFactory;
 use Netgen\RemoteMedia\API\Values\RemoteResource;
 use Netgen\RemoteMedia\API\Values\RemoteResourceLocation;
 use Netgen\RemoteMedia\Exception\Factory\InvalidDataException;
 use Netgen\RemoteMediaIbexa\API\Values\NgRemoteMediaContentLink;
 use Netgen\RemoteMediaIbexa\FieldType\Type;
+use Netgen\RemoteMediaIbexa\IbexaVersion;
 use Throwable;
 
 use function array_column;
@@ -43,11 +46,6 @@ use const JSON_THROW_ON_ERROR;
  */
 final class FieldMigration
 {
-    // Ibexa 4 legacy storage tables (the constants of the storage gateways are internal)
-    private const FIELD_TABLE = 'ezcontentobject_attribute';
-    private const FIELD_DEFINITION_TABLE = 'ezcontentclass_attribute';
-    private const CONTENT_TYPE_TABLE = 'ezcontentclass';
-
     /**
      * Remote IDs requested from the remote during the run, so resources which couldn't be stored from the remote
      * aren't requested again.
@@ -85,7 +83,7 @@ final class FieldMigration
         }
 
         $query = $this->getConnection()->createQueryBuilder()
-            ->update(self::FIELD_DEFINITION_TABLE)
+            ->update(ContentTypeGateway::FIELD_DEFINITION_TABLE)
             ->set('data_text5', ':settings')
             ->where('data_type_string = :field_type')
             ->andWhere("data_text5 IS NULL OR data_text5 = ''")
@@ -207,6 +205,8 @@ final class FieldMigration
                     // Same as the default location source of the field type's edit form
                     'ibexa_content_' . $row['content_type_identifier'] . '_' . $row['field_identifier'],
                     $this->valueMapper->toCropSettings($value['variations'] ?? null),
+                    // Field values are lists ordered by position, Netgen Remote Media 2 fields have a single resource
+                    position: 0,
                     altTextOverride: $this->valueMapper->toOverride(
                         $data['context']['custom']['alt_text'] ?? null,
                         $this->resourceRegistry->getAltText($remoteId),
@@ -289,13 +289,18 @@ final class FieldMigration
     {
         $query = $this->createFieldsQuery();
 
+        // Ibexa 5 renamed the columns
+        [$contentTypeIdColumn, $statusColumn] = IbexaVersion::isIbexa5()
+            ? ['content_type_id', 'status']
+            : ['contentclass_id', 'version'];
+
         $query
             ->select('f.id, f.version, f.data_text, ct.identifier AS content_type_identifier, fd.identifier AS field_identifier')
             ->innerJoin(
                 'fd',
-                self::CONTENT_TYPE_TABLE,
+                ContentTypeGateway::CONTENT_TYPE_TABLE,
                 'ct',
-                'ct.id = fd.contentclass_id AND ct.version = fd.version',
+                'ct.id = fd.' . $contentTypeIdColumn . ' AND ct.' . $statusColumn . ' = fd.' . $statusColumn,
             )
             ->andWhere('f.id > :last_id OR (f.id = :last_id AND f.version > :last_version)')
             ->orderBy('f.id')
@@ -309,14 +314,19 @@ final class FieldMigration
 
     private function createFieldsQuery(): QueryBuilder
     {
+        // Ibexa 5 renamed the columns
+        [$fieldDefinitionIdColumn, $statusColumn] = IbexaVersion::isIbexa5()
+            ? ['content_type_field_definition_id', 'status']
+            : ['contentclassattribute_id', 'version'];
+
         return $this->getConnection()->createQueryBuilder()
-            ->from(self::FIELD_TABLE, 'f')
+            ->from(ContentGateway::CONTENT_FIELD_TABLE, 'f')
             ->innerJoin(
                 'f',
-                self::FIELD_DEFINITION_TABLE,
+                ContentTypeGateway::FIELD_DEFINITION_TABLE,
                 'fd',
-                // version is the status of a field definition, 0 is defined
-                'fd.id = f.contentclassattribute_id AND fd.version = 0',
+                // Status 0 is a defined field definition (the "version" column on Ibexa 4)
+                'fd.id = f.' . $fieldDefinitionIdColumn . ' AND fd.' . $statusColumn . ' = 0',
             )
             ->where('f.data_type_string = :field_type')
             ->setParameter('field_type', $this->fieldType->getFieldTypeIdentifier());

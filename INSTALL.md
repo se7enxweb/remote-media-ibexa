@@ -23,7 +23,7 @@ return $bundles;
 
 ## Configure Netgen Remote Media
 
-This bundle will automatically install [Netgen Remote Media bundle](https://github.com/netgen/NetgenRemoteMediaBundle/tree/3.0) so you have to follow it's [install instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/3.0/docs/INSTALL.md) in order to properly configure it, add required routing etc.
+This bundle will automatically install [Netgen Remote Media bundle](https://github.com/netgen/NetgenRemoteMediaBundle/tree/4.0) so you have to follow it's [install instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/4.0/docs/INSTALL.md) in order to properly configure it, add required routing etc.
 
 ## Database
 
@@ -40,14 +40,22 @@ Run the migrations of `netgen/remote-media-bundle`:
 php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml
 ```
 
-Run this command after every update of the bundles, for example as part of your deployment, so new migrations are applied. See the [Netgen Remote Media install instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/3.0/docs/INSTALL.md#database) for running it automatically from the Composer scripts.
+Run this command after every update of the bundles, for example as part of your deployment, so new migrations are applied. See the [Netgen Remote Media install instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/4.0/docs/INSTALL.md#database) for running it automatically from the Composer scripts.
 
 ## Build admin assets
 
-The RichText editor plugin is compiled into the Ibexa RichText editor build (the `richtext` Encore configuration), so rebuild it:
+The RichText editor plugin is compiled into the Ibexa RichText editor build (the `richtext` Encore configuration), so rebuild it.
+
+On Ibexa 4.6:
 
 ```
 php bin/console ibexa:encore:compile --config-name richtext
+```
+
+On Ibexa 5.0:
+
+```
+php bin/console ibexa:encore:compile --frontend-configs-name richtext
 ```
 
 See [RICHTEXT.md](RICHTEXT.md) for the RichText configuration.

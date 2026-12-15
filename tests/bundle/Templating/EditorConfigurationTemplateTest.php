@@ -6,6 +6,7 @@ namespace Netgen\Bundle\RemoteMediaIbexaBundle\Tests\Templating;
 
 use Ibexa\Contracts\Core\SiteAccess\ConfigResolverInterface;
 use Netgen\Bundle\RemoteMediaBundle\Controller\Configuration as ConfigurationController;
+use Netgen\Bundle\RemoteMediaBundle\Translation\VueTranslations;
 use Netgen\Bundle\RemoteMediaIbexaBundle\Templating\Twig\Extension\RemoteMediaIbexaExtension;
 use Netgen\RemoteMedia\Core\Provider\Cloudinary\CloudinaryProvider;
 use Netgen\RemoteMedia\Core\Resolver\Variation as VariationResolver;
@@ -14,7 +15,8 @@ use Netgen\RemoteMediaIbexa\RichText\EditorConfiguration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -55,13 +57,14 @@ final class EditorConfigurationTemplateTest extends TestCase
             $configResolver,
             new ConfigurationController(
                 $router,
-                $translator,
+                new VueTranslations($translator),
                 new VariationResolver(new Registry(), null, []),
                 CloudinaryProvider::FOLDER_MODE_DYNAMIC,
                 false,
             ),
             $router,
-            $this->createMock(Security::class),
+            $this->createMock(AuthorizationCheckerInterface::class),
+            $this->createMock(TokenStorageInterface::class),
         );
 
         $loader = new FilesystemLoader();

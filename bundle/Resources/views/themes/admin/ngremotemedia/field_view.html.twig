@@ -5,133 +5,134 @@
 {% block ngremotemedia_field %}
 {% apply spaceless %}
     {% if not ibexa_field_is_empty(content, field) %}
-        {% set remote_resource_location = field.value.remoteResourceLocation %}
-        {% set remote_resource = remote_resource_location.remoteResource %}
+        {% for remote_resource_location in field.value.remoteResourceLocations %}
+            {% set remote_resource = remote_resource_location.remoteResource %}
 
-        <div {{ block('field_attributes') }}>
-            <div class="ezimage-field ibexa-field-preview ibexa-field-preview--ezimage">
-                <div class="ibexa-field-preview__image-wrapper">
-                    <div class="ibexa-field-preview__image">
-                        {% if remote_resource.type in ['image', 'video', 'audio'] %}
-                            {{ ngrm_ibexa_admin_preview_html_tag(remote_resource_location)|raw }}
-                        {% else %}
-                            <span class="fa-stack fa-lg">
-                                <i class="fa fa-file fa-stack-2x"></i>
+            <div {{ block('field_attributes') }}>
+                <div class="ezimage-field ibexa-field-preview ibexa-field-preview--ezimage">
+                    <div class="ibexa-field-preview__image-wrapper">
+                        <div class="ibexa-field-preview__image">
+                            {% if remote_resource.type in ['image', 'video', 'audio'] %}
+                                {{ ngrm_ibexa_admin_preview_html_tag(remote_resource_location)|raw }}
+                            {% else %}
+                                <span class="fa-stack fa-lg">
+                                    <i class="fa fa-file fa-stack-2x"></i>
 
-                                {% if remote_resource.metadata.format is defined %}
-                                    <i class="fa fa-stack-1x preview-format">{{ remote_resource.metadata.format }}</i>
-                                {% endif %}
-                            </span>
-                        {% endif %}
-
-                        {% if remote_resource.public or ngrm_ibexa_can_read_protected() %}
-                            {% set remote_resource_url = remote_resource.url %}
-                            {% if remote_resource.protected %}
-                                {% set remote_resource_url = ngrm_authenticate_remote_resource(remote_resource, 600).url %}
+                                    {% if remote_resource.metadata.format is defined %}
+                                        <i class="fa fa-stack-1x preview-format">{{ remote_resource.metadata.format }}</i>
+                                    {% endif %}
+                                </span>
                             {% endif %}
 
-                            <div class="ibexa-field-preview__actions-wrapper">
-                                <a class="ibexa-field-preview__action ibexa-field-preview__action--preview" href="{{ remote_resource_url }}" target="_blank">
-                                    <svg class="ibexa-icon ibexa-icon--medium ibexa-icon--light"><use xlink:href="/bundles/ibexaadminui/img/ibexa-icons.svg#open-newtab"></use></svg>
-                                </a>
-                            </div>
-                        {% endif %}
-                    </div>
+                            {% if remote_resource.public or ngrm_ibexa_can_read_protected() %}
+                                {% set remote_resource_url = remote_resource.url %}
+                                {% if remote_resource.protected %}
+                                    {% set remote_resource_url = ngrm_authenticate_remote_resource(remote_resource, 600).url %}
+                                {% endif %}
 
-                    <div class="ibexa-field-preview__meta-wrapper" data-remote-media-properties>
-                        <table>
-                            <thead>
-                                <tr class="ibexa-field-preview__meta-title-row">
-                                    <th class="">
-                                        <button type="button" class="btn ibexa-btn btn ibexa-btn ibexa-btn--secondary" data-remote-media-properties-toggle>{{ 'field_definition.ngremotemedia.view.label.properties'|trans }}</button>
-                                    </th>
-                                </tr>
-                            </thead>
+                                <div class="ibexa-field-preview__actions-wrapper">
+                                    <a class="ibexa-field-preview__action ibexa-field-preview__action--preview" href="{{ remote_resource_url }}" target="_blank">
+                                        <svg class="ibexa-icon ibexa-icon--medium ibexa-icon--light"><use xlink:href="/bundles/ibexaadminui/img/ibexa-icons.svg#open-newtab"></use></svg>
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
 
-                            <tbody class="d-none" data-remote-media-properties-table>
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.file_name'|trans }}:</td>
-                                    <td>{{ remote_resource.name }}</td>
-                                </tr>
+                        <div class="ibexa-field-preview__meta-wrapper" data-remote-media-properties>
+                            <table>
+                                <thead>
+                                    <tr class="ibexa-field-preview__meta-title-row">
+                                        <th class="">
+                                            <button type="button" class="btn ibexa-btn btn ibexa-btn ibexa-btn--secondary" data-remote-media-properties-toggle>{{ 'field_definition.ngremotemedia.view.label.properties'|trans }}</button>
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.media_type'|trans }}:</td>
-                                    <td>
-                                        {{ ('field_definition.ngremotemedia.type.' ~ remote_resource.type)|trans }}
-
-                                        {% if remote_resource.metadata.format is defined and remote_resource.metadata.format %}
-                                            ({{ remote_resource.metadata.format }})
-                                        {% endif %}
-
-                                        {% if remote_resource.visibility == 'private' %}
-                                            <i class="fa fa-solid fa-eye-slash"></i>
-                                        {% elseif remote_resource.visibility == 'protected' %}
-                                            <i class="fa fa-solid fa-lock"></i>
-                                        {% else %}
-                                            <i class="fa fa-solid fa-globe"></i>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.size'|trans }}:</td>
-                                    <td>{{ remote_resource.size|ibexa_file_size(2) }}</td>
-                                </tr>
-
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.folder'|trans }}:</td>
-                                    <td>{{ remote_resource.folder }}</td>
-                                </tr>
-
-                                {% if remote_resource.metadata.width is defined or remote_resource.metadata.height is defined %}
+                                <tbody class="d-none" data-remote-media-properties-table>
                                     <tr class="ibexa-field-preview__meta-value-row">
-                                        <td>{{ 'field_definition.ngremotemedia.view.label.master_dimensions'|trans }}:</td>
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.file_name'|trans }}:</td>
+                                        <td>{{ remote_resource.name }}</td>
+                                    </tr>
+
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.media_type'|trans }}:</td>
                                         <td>
-                                            {% if remote_resource.metadata.width is defined and remote_resource.metadata.width %}
-                                                {{ 'field_definition.ngremotemedia.view.label.width'|trans }}: {{ remote_resource.metadata.width }} px
+                                            {{ ('field_definition.ngremotemedia.type.' ~ remote_resource.type)|trans }}
+
+                                            {% if remote_resource.metadata.format is defined and remote_resource.metadata.format %}
+                                                ({{ remote_resource.metadata.format }})
                                             {% endif %}
 
-                                            {% set ratio = null %}
-                                            {% if remote_resource.metadata.height is defined and remote_resource.metadata.height %}
-                                                {% if remote_resource.metadata.width is defined and remote_resource.metadata.width %}
-                                                    ,
-                                                    {% set ratio = remote_resource.metadata.width / remote_resource.metadata.height %}
-                                                {% endif %}
-                                                {{ 'field_definition.ngremotemedia.view.label.height'|trans }}: {{ remote_resource.metadata.height }} px
-                                            {% endif %}
-
-                                            {% if ratio %}
-                                                , {{ 'field_definition.ngremotemedia.view.label.ratio'|trans }}: {{ ratio|round(2) }}
+                                            {% if remote_resource.visibility == 'private' %}
+                                                <i class="fa fa-solid fa-eye-slash"></i>
+                                            {% elseif remote_resource.visibility == 'protected' %}
+                                                <i class="fa fa-solid fa-lock"></i>
+                                            {% else %}
+                                                <i class="fa fa-solid fa-globe"></i>
                                             {% endif %}
                                         </td>
                                     </tr>
-                                {% endif %}
 
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.alternative_text'|trans }}:</td>
-                                    <td>{{ remote_resource_location.altText }}</td>
-                                </tr>
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.size'|trans }}:</td>
+                                        <td>{{ remote_resource.size|ibexa_file_size(2) }}</td>
+                                    </tr>
 
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.caption'|trans }}:</td>
-                                    <td>{{ remote_resource_location.caption }}</td>
-                                </tr>
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.folder'|trans }}:</td>
+                                        <td>{{ remote_resource.folder }}</td>
+                                    </tr>
 
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.tags'|trans }}:</td>
-                                    <td>{{ remote_resource.tags|join(', ') }}</td>
-                                </tr>
+                                    {% if remote_resource.metadata.width is defined or remote_resource.metadata.height is defined %}
+                                        <tr class="ibexa-field-preview__meta-value-row">
+                                            <td>{{ 'field_definition.ngremotemedia.view.label.master_dimensions'|trans }}:</td>
+                                            <td>
+                                                {% if remote_resource.metadata.width is defined and remote_resource.metadata.width %}
+                                                    {{ 'field_definition.ngremotemedia.view.label.width'|trans }}: {{ remote_resource.metadata.width }} px
+                                                {% endif %}
 
-                                <tr class="ibexa-field-preview__meta-value-row">
-                                    <td>{{ 'field_definition.ngremotemedia.view.label.watermark_text'|trans }}:</td>
-                                    <td>{{ remote_resource_location.watermarkText }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                                                {% set ratio = null %}
+                                                {% if remote_resource.metadata.height is defined and remote_resource.metadata.height %}
+                                                    {% if remote_resource.metadata.width is defined and remote_resource.metadata.width %}
+                                                        ,
+                                                        {% set ratio = remote_resource.metadata.width / remote_resource.metadata.height %}
+                                                    {% endif %}
+                                                    {{ 'field_definition.ngremotemedia.view.label.height'|trans }}: {{ remote_resource.metadata.height }} px
+                                                {% endif %}
+
+                                                {% if ratio %}
+                                                    , {{ 'field_definition.ngremotemedia.view.label.ratio'|trans }}: {{ ratio|round(2) }}
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.alternative_text'|trans }}:</td>
+                                        <td>{{ remote_resource_location.altText }}</td>
+                                    </tr>
+
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.caption'|trans }}:</td>
+                                        <td>{{ remote_resource_location.caption }}</td>
+                                    </tr>
+
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.tags'|trans }}:</td>
+                                        <td>{{ remote_resource.tags|join(', ') }}</td>
+                                    </tr>
+
+                                    <tr class="ibexa-field-preview__meta-value-row">
+                                        <td>{{ 'field_definition.ngremotemedia.view.label.watermark_text'|trans }}:</td>
+                                        <td>{{ remote_resource_location.watermarkText }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        {% endfor %}
     {% endif %}
 {% endapply %}
 {% endblock %}

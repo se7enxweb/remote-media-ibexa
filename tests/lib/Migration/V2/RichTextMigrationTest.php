@@ -6,6 +6,7 @@ namespace Netgen\RemoteMediaIbexa\Tests\Migration\V2;
 
 use Ibexa\Contracts\Core\SiteAccess\ConfigResolverInterface;
 use Ibexa\Contracts\FieldTypeRichText\RichText\ValidatorInterface;
+use Ibexa\Core\Persistence\Legacy\Content\Gateway as ContentGateway;
 use Netgen\RemoteMedia\API\ProviderInterface;
 use Netgen\RemoteMedia\API\Search\Result;
 use Netgen\RemoteMedia\API\Values\RemoteResource;
@@ -109,6 +110,22 @@ final class RichTextMigrationTest extends MigrationTestCase
         self::assertSame(['alt_text' => null, 'caption' => null], $this->loadResource('upload|image|remote'));
     }
 
+    public function testMigrateFieldsOfLegacyAndIbexa5Identifiers(): void
+    {
+        // Ibexa 5 keeps the legacy identifier of existing field definitions
+        $this->insertRichTextField(1, $this->createV2Tag('remote', ''));
+        $this->insertRichTextField(2, $this->createV2Tag('remote', ''), 'ibexa_richtext');
+        $this->insertField(6, 1, 42, 21, 'ezstring', $this->createV2Tag('remote', ''));
+
+        self::assertSame(2, $this->migration->countFields());
+
+        $report = $this->migration->migrate(10, static function (): void {});
+
+        self::assertSame(2, $report->migrated);
+        self::assertCount(1, $this->loadTagLocations(1));
+        self::assertCount(1, $this->loadTagLocations(2));
+    }
+
     public function testMigrateReportsTagsLeftInV2FormatPerContent(): void
     {
         $this->insertRichTextField(
@@ -141,14 +158,14 @@ final class RichTextMigrationTest extends MigrationTestCase
         );
     }
 
-    private function insertRichTextField(int $version, string $content): void
+    private function insertRichTextField(int $version, string $content, string $fieldType = 'ezrichtext'): void
     {
         $this->insertField(
             5,
             $version,
             42,
             20,
-            'ezrichtext',
+            $fieldType,
             '<?xml version="1.0" encoding="UTF-8"?>'
             . '<section xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink"'
             . ' xmlns:ezxhtml="http://ibexa.co/xmlns/dxp/docbook/xhtml" xmlns:ezcustom="http://ibexa.co/xmlns/dxp/docbook/custom"'
@@ -173,7 +190,7 @@ final class RichTextMigrationTest extends MigrationTestCase
     private function loadTagLocations(int $version): array
     {
         $xml = (string) $this->connection->fetchOne(
-            'SELECT data_text FROM ezcontentobject_attribute WHERE id = 5 AND version = ?',
+            'SELECT data_text FROM ' . ContentGateway::CONTENT_FIELD_TABLE . ' WHERE id = 5 AND version = ?',
             [$version],
         );
 

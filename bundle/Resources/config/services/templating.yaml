@@ -6,7 +6,7 @@ services:
     Netgen\Bundle\RemoteMediaIbexaBundle\Templating\Twig\Runtime\RemoteMediaIbexaRuntime:
         arguments:
             - "@netgen_remote_media.provider"
-            - "@security.helper"
+            - "@security.authorization_checker"
             - "%netgen_remote_media.templates.view_resource%"
         tags:
             - { name: twig.runtime }

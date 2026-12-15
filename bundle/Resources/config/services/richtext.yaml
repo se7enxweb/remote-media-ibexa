@@ -4,19 +4,20 @@ services:
             - '@ibexa.config.resolver'
             - '@netgen_remote_media.controller.configuration'
             - '@router'
-            - '@security.helper'
+            - '@security.authorization_checker'
+            - '@security.token_storage'
         tags:
             - { name: twig.runtime }
 
     # An admin UI component instead of a RichText configuration provider: providers are resolved through a Twig global
     # on every Twig rendering on every siteaccess, the component only when the admin UI layout is rendered
     netgen.remote_media_ibexa.admin.component.richtext_editor_configuration:
-        parent: Ibexa\AdminUi\Component\TwigComponent
+        parent: Ibexa\TwigComponents\Component\TemplateComponent
         arguments:
             - "@twig"
             - "@@ibexadesign/ngremotemedia/richtext/editor_configuration.html.twig"
         tags:
-            - { name: ibexa.admin_ui.component, group: 'script-head' }
+            - { name: ibexa.twig.component, group: 'admin-ui-script-head' }
 
     Netgen\RemoteMediaIbexa\RichText\LocationGateway:
         arguments:

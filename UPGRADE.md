@@ -1,5 +1,61 @@
 # Netgen Remote Media & Ibexa CMS integration upgrade instructions
 
+## Upgrade from 1.1 to 2.0
+
+Version 2.0 requires Netgen Remote Media 4 and supports Ibexa DXP 4.6 and 5.0. A field can hold several remote resources. See [CHANGELOG](CHANGELOG.md) for the full list of changes.
+
+Follow the [Netgen Remote Media upgrade instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/4.0/docs/UPGRADE.md) ("Upgrade from 3.1 to 4.0") too.
+
+### Upgrade `composer.json`
+
+* The package requires PHP 8.3+, `netgen/remote-media-bundle` `^4.0` and Ibexa DXP `^4.6.20 || ^5.0`:
+
+    ```
+    composer require netgen/remote-media-ibexa:^2.0
+    ```
+
+### Database
+
+* Run the migrations of `netgen/remote-media-bundle`. `Version040200` removes the unique key on `field_id` and `version` of `ngrm_remote_media_content_link`, so a field can have several locations, and gives the locations of existing fields the position `0`:
+
+    ```
+    php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml
+    ```
+
+* Reindex the content, the search fields of the field type changed (see below):
+
+    ```
+    php bin/console ibexa:reindex
+    ```
+
+### Field definitions
+
+* The new `uploadLimit` setting is the highest number of resources in the field, empty for no limit. Existing field definitions have the limit `1`, so they keep accepting one resource. Raise it in the content type to allow more.
+
+### Templates and code
+
+* `Value::$remoteResourceLocation` is replaced by `Value::$remoteResourceLocations`, the list of the locations in the order of the field. Replace `field.value.remoteResourceLocation` in templates with a loop, or take the first item:
+
+    ```twig
+    {% for location in field.value.remoteResourceLocations %}
+        {{ ngrm_remote_resource_location_html_tag(location) }}
+    {% endfor %}
+
+    {% set location = field.value.remoteResourceLocations|first %}
+    ```
+
+* The standard and admin field templates render all resources of the field. Update your overrides of `@ibexadesign/ngremotemedia/field_view.html.twig` in the same way.
+* `new Value($location)` becomes `new Value([$location])`. A `RemoteResourceLocation` or a list of them is still accepted as input value when creating or updating content.
+* The hash of the field value (REST, `ibexa/migrations` etc.) is a list of location hashes. A single location hash as in 1.x is still accepted as a list with one item, `toHash()` always returns a list.
+* Search fields other than `value` contain the values of all resources and are multi-valued (`MultipleStringField`, `remoteresourceid` is a `MultipleIntegerField`). `value`, the default match and sort field, is the ID of the first location.
+* If you created `FieldValueFormMapper` or `EditorConfiguration` yourself, pass `@security.authorization_checker` (and `@security.token_storage` to `EditorConfiguration`) instead of `@security.helper`.
+
+### Ibexa DXP 5.0
+
+* The RichText toolbar button is prepended under `fieldtypes.ibexa_richtext`. Configure the button under `ibexa_richtext` too, see [RICHTEXT.md](RICHTEXT.md).
+* Rebuild the RichText editor with `php bin/console ibexa:encore:compile --frontend-configs-name richtext`.
+* The admin UI components are Twig components (`ibexa.twig.component`), they are rendered by Ibexa 4.6.20+ and 5.0.
+
 ## Upgrade from 1.0 to 1.1
 
 Version 1.1 adds remote media to the RichText field, see [RICHTEXT.md](RICHTEXT.md) and [CHANGELOG](CHANGELOG.md).

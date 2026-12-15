@@ -1,5 +1,5 @@
 # Storage and rendering of the remote media element inserted by the CKEditor 5 plugin.
-# Intentionally not enabled in "fieldtypes.ezrichtext.custom_tags": the element has its own
+# Intentionally not enabled in "fieldtypes.<ezrichtext|ibexa_richtext>.custom_tags": the element has its own
 # toolbar button, enabling it would add the generic custom tag button and attribute form.
 custom_tags:
     ngremotemedia:

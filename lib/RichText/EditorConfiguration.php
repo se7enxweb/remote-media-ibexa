@@ -10,7 +10,8 @@ use Netgen\Bundle\RemoteMediaBundle\Controller\Configuration as ConfigurationCon
 use Netgen\RemoteMedia\API\Values\Folder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 use function json_decode;
 
@@ -35,7 +36,8 @@ final class EditorConfiguration
         private readonly ConfigResolverInterface $configResolver,
         private readonly ConfigurationController $configurationController,
         private readonly RouterInterface $router,
-        private readonly Security $security,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
+        private readonly TokenStorageInterface $tokenStorage,
     ) {}
 
     /**
@@ -88,7 +90,8 @@ final class EditorConfiguration
      */
     private function canUpload(): bool
     {
-        return $this->security->getToken() !== null && $this->security->isGranted(new Attribute('ngrm', 'upload'));
+        return $this->tokenStorage->getToken() !== null
+            && $this->authorizationChecker->isGranted(new Attribute('ngrm', 'upload'));
     }
 
     /**

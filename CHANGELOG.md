@@ -1,5 +1,28 @@
 # Netgen Remote Media & Ibexa CMS integration changelog
 
+## 2.0.0
+
+Support for Netgen Remote Media 4 and Ibexa DXP 5.0, and several remote resources in one field, see [UPGRADE](UPGRADE.md#upgrade-from-11-to-20).
+
+### BC breaks
+
+* requires PHP 8.3+, `netgen/remote-media-bundle` 4.0+ and Ibexa DXP 4.6.20+ or 5.0+ (`ibexa/core`, `ibexa/admin-ui` and `ibexa/fieldtype-richtext` `^4.6.20 || ^5.0`), Ibexa 4.6 before 4.6.20 has no Twig components
+* `Netgen\RemoteMediaIbexa\FieldType\Value::$remoteResourceLocation` is replaced by `$remoteResourceLocations`, the list of the locations in the order of the field, the constructor takes the list instead of one location
+* `Type::toHash()` returns a list of location hashes, `Type::fromHash()` takes the list, a single location hash of 1.x is taken as a list with one item
+* the field templates render all resources of the field, `field.value.remoteResourceLocation` in custom field templates has to be replaced by a loop over `field.value.remoteResourceLocations`
+* `ngrm_remote_media_content_link` stores one row per location, the unique key on `field_id` and `version` is removed by the `Version040200` migration of `netgen/remote-media-bundle`
+* search fields other than `value` are multi-valued (`remoteresourceid` is a `MultipleIntegerField`, the others are `MultipleStringField`s) and contain the values of all resources of the field, `value` is the ID of the first location, reindex the content
+* `FieldValueFormMapper` and `EditorConfiguration` take the authorization checker (and `EditorConfiguration` the token storage) instead of the Symfony `Security` helper, which doesn't exist in both Symfony 5.4 and 7
+* `FieldValueTransformer` transforms the field value to and from a collection of locations, the data of `RemoteMediaType` in Netgen Remote Media 4
+* the admin UI components are registered with the `ibexa.twig.component` tag in the `admin-ui-stylesheet-head`, `admin-ui-script-head` and `admin-ui-script-body` groups instead of `ibexa.admin_ui.component`
+
+### Added
+
+* `uploadLimit` field definition setting, the highest number of resources in the field (`null` for no limit), checked by the field type and passed to `RemoteMediaType` as `upload_limit`, field definitions stored before 2.0 have the limit `1`
+* support for Ibexa DXP 5.0: the RichText toolbar button is prepended under `fieldtypes.ibexa_richtext`, the legacy storage tables and columns are resolved for the installed version, RichText fields stored as `ezrichtext` and as `ibexa_richtext` are both handled
+* the CKEditor plugin sends the CSRF token of Netgen Remote Media 4 (`config.csrfToken`) when its CSRF protection is enabled
+* `netgen:remote_media:ibexa:migrate_v2_to_v3` stores the migrated locations with position `0`
+
 ## 1.1.0
 
 Remote media in the RichText field, see [RICHTEXT.md](RICHTEXT.md) and [UPGRADE](UPGRADE.md#upgrade-from-10-to-11), and the migration of Netgen Remote Media 2 data, see [MIGRATION.md](MIGRATION.md).

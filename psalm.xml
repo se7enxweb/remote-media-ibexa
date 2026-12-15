@@ -47,6 +47,14 @@
             </errorLevel>
         </InternalMethod>
 
+        <!-- The table name constants of the legacy gateways are the only names valid in both Ibexa 4.6 and 5.0 -->
+        <InternalClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Ibexa\Core\Persistence\Legacy\Content\Gateway" />
+                <referencedClass name="Ibexa\Core\Persistence\Legacy\Content\Type\Gateway" />
+            </errorLevel>
+        </InternalClass>
+
         <DocblockTypeContradiction>
             <errorLevel type="suppress">
                 <file name="lib/Persistence/Legacy/FieldValueConverter.php" />

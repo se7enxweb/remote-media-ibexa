@@ -1,25 +1,25 @@
 services:
     netgen.remote_media_ibexa.admin.component.stylesheets:
-        parent: Ibexa\AdminUi\Component\TwigComponent
+        parent: Ibexa\TwigComponents\Component\TemplateComponent
         arguments:
             - "@twig"
             - "@@NetgenRemoteMedia/stylesheets.html.twig"
         tags:
-            - { name: ibexa.admin_ui.component, group: 'stylesheet-head' }
+            - { name: ibexa.twig.component, group: 'admin-ui-stylesheet-head' }
 
     netgen.remote_media_ibexa.admin.component.javascripts:
-        parent: Ibexa\AdminUi\Component\TwigComponent
+        parent: Ibexa\TwigComponents\Component\TemplateComponent
         arguments:
             - "@twig"
             - "@@NetgenRemoteMedia/javascripts.html.twig"
         tags:
-            - { name: ibexa.admin_ui.component, group: 'script-body' }
+            - { name: ibexa.twig.component, group: 'admin-ui-script-body' }
 
     netgen.remote_media_ibexa.admin.component.field_view:
-        parent: Ibexa\AdminUi\Component\ScriptComponent
+        parent: Ibexa\TwigComponents\Component\ScriptComponent
         autowire: true
         autoconfigure: false
         arguments:
             $src: '/bundles/netgenremotemediaibexa/admin/field_view.js'
         tags:
-            - { name: ibexa.admin_ui.component, group: script-body }
+            - { name: ibexa.twig.component, group: 'admin-ui-script-body' }

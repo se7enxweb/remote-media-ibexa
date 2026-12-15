@@ -15,11 +15,13 @@ use Netgen\RemoteMediaIbexa\Converter\Hash as HashConverter;
 
 use function array_diff;
 use function array_intersect;
-use function array_keys;
+use function array_is_list;
 use function count;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_int;
+use function is_iterable;
 
 final class Type extends FieldType
 {
@@ -56,6 +58,11 @@ final class Type extends FieldType
             'type' => 'string',
             'default' => null,
         ],
+        // Highest number of remote resources in the field, null for no limit
+        'uploadLimit' => [
+            'type' => 'int',
+            'default' => 1,
+        ],
     ];
 
     public function __construct(
@@ -80,7 +87,7 @@ final class Type extends FieldType
             return true;
         }
 
-        return !$value->remoteResourceLocation instanceof RemoteResourceLocation;
+        return count($value->remoteResourceLocations) === 0;
     }
 
     public function getEmptyValue(): Value
@@ -88,30 +95,46 @@ final class Type extends FieldType
         return new Value();
     }
 
+    /**
+     * The hash is a list of location hashes. A single location hash, the format of 1.x,
+     * is accepted as a list with one item.
+     */
     public function fromHash(mixed $hash): Value
     {
-        if (!is_array($hash) || count(array_keys($hash)) === 0) {
+        if (!is_array($hash) || count($hash) === 0) {
             return $this->getEmptyValue();
         }
 
-        $remoteResourceLocation = $this->hashConverter->remoteResourceLocationFromHash($hash);
+        $locationHashes = array_is_list($hash) ? $hash : [$hash];
 
-        return $remoteResourceLocation instanceof RemoteResourceLocation
-            ? new Value($remoteResourceLocation)
-            : $this->getEmptyValue();
+        $remoteResourceLocations = [];
+        foreach ($locationHashes as $locationHash) {
+            if (!is_array($locationHash)) {
+                continue;
+            }
+
+            $remoteResourceLocation = $this->hashConverter->remoteResourceLocationFromHash($locationHash);
+
+            if ($remoteResourceLocation instanceof RemoteResourceLocation) {
+                $remoteResourceLocations[] = $remoteResourceLocation;
+            }
+        }
+
+        return new Value($remoteResourceLocations);
     }
 
     /**
-     * @return array<string,string|null>
+     * @return list<array<string, string|null>>
      */
     public function toHash(SPIValue $value): array
     {
         /** @var \Netgen\RemoteMediaIbexa\FieldType\Value $value */
-        if (!$value->remoteResourceLocation instanceof RemoteResourceLocation) {
-            return [];
+        $hash = [];
+        foreach ($value->remoteResourceLocations as $remoteResourceLocation) {
+            $hash[] = $this->hashConverter->remoteResourceLocationToHash($remoteResourceLocation);
         }
 
-        return $this->hashConverter->remoteResourceLocationToHash($value->remoteResourceLocation);
+        return $hash;
     }
 
     public function toPersistenceValue(SPIValue $value): FieldValue
@@ -214,6 +237,20 @@ final class Type extends FieldType
                     }
 
                     break;
+
+                case 'uploadLimit':
+                    if ($value !== null && (!is_int($value) || $value < 1)) {
+                        $validationErrors[] = new ValidationError(
+                            "Setting '%setting%' must be a positive integer or null for no limit.",
+                            null,
+                            [
+                                '%setting%' => $name,
+                            ],
+                            "[{$name}]",
+                        );
+                    }
+
+                    break;
             }
         }
 
@@ -229,50 +266,62 @@ final class Type extends FieldType
             return $validationErrors;
         }
 
-        $allowedTypes = $fieldDefinition->getFieldSettings()['allowedTypes'] ?? [];
-        $resourceType = $value->remoteResourceLocation?->getRemoteResource()->getType();
+        $fieldSettings = $fieldDefinition->getFieldSettings();
+        $uploadLimit = $fieldSettings['uploadLimit'] ?? null;
 
-        if (count($allowedTypes) > 0 && !in_array($resourceType, $allowedTypes, true)) {
+        if (is_int($uploadLimit) && count($value->remoteResourceLocations) > $uploadLimit) {
             $validationErrors[] = new ValidationError(
-                'Remote resource type "%type%" is not allowed. Must be one of the allowed types: "%types%"',
+                'The field can contain at most %limit% remote resources.',
                 null,
                 [
-                    '%type%' => $resourceType,
-                    '%types%' => implode('", "', $allowedTypes),
+                    '%limit%' => $uploadLimit,
                 ],
-                'allowedTypes',
+                'uploadLimit',
             );
         }
 
-        $allowedVisibilities = $fieldDefinition->getFieldSettings()['allowedVisibilities'] ?? [];
-        $resourceVisibility = $value->remoteResourceLocation?->getRemoteResource()->getVisibility();
+        $allowedTypes = $fieldSettings['allowedTypes'] ?? [];
+        $allowedVisibilities = $fieldSettings['allowedVisibilities'] ?? [];
+        $allowedTags = $fieldSettings['allowedTags'] ?? [];
 
-        if (count($allowedVisibilities) > 0 && !in_array($resourceVisibility, $allowedVisibilities, true)) {
-            $validationErrors[] = new ValidationError(
-                'Remote resource visibility "%visibility%" is not allowed. Must be one of the allowed visibilities: "%visibilities%"',
-                null,
-                [
-                    '%visibility%' => $resourceVisibility,
-                    '%visibilities%' => implode('", "', $allowedVisibilities),
-                ],
-                'allowedVisibilities',
-            );
-        }
+        foreach ($value->remoteResourceLocations as $remoteResourceLocation) {
+            $remoteResource = $remoteResourceLocation->getRemoteResource();
 
-        $allowedTags = $fieldDefinition->getFieldSettings()['allowedTags'] ?? [];
-        $resourceTags = $value->remoteResourceLocation instanceof RemoteResourceLocation
-            ? $value->remoteResourceLocation->getRemoteResource()->getTags()
-            : [];
+            if (count($allowedTypes) > 0 && !in_array($remoteResource->getType(), $allowedTypes, true)) {
+                $validationErrors[] = new ValidationError(
+                    'Remote resource type "%type%" is not allowed. Must be one of the allowed types: "%types%"',
+                    null,
+                    [
+                        '%type%' => $remoteResource->getType(),
+                        '%types%' => implode('", "', $allowedTypes),
+                    ],
+                    'allowedTypes',
+                );
+            }
 
-        if (count($allowedTags) > 0 && count(array_intersect($resourceTags, $allowedTags)) === 0) {
-            $validationErrors[] = new ValidationError(
-                'Remote resource is not allowed because it doesn\'t contain any of the allowed tags: "%tags%"',
-                null,
-                [
-                    '%tags%' => implode('", "', $allowedTags),
-                ],
-                'allowedTags',
-            );
+            if (count($allowedVisibilities) > 0 && !in_array($remoteResource->getVisibility(), $allowedVisibilities, true)) {
+                $validationErrors[] = new ValidationError(
+                    'Remote resource visibility "%visibility%" is not allowed. Must be one of the allowed visibilities: "%visibilities%"',
+                    null,
+                    [
+                        '%visibility%' => $remoteResource->getVisibility(),
+                        '%visibilities%' => implode('", "', $allowedVisibilities),
+                    ],
+                    'allowedVisibilities',
+                );
+            }
+
+            if (count($allowedTags) > 0 && count(array_intersect($remoteResource->getTags(), $allowedTags)) === 0) {
+                $validationErrors[] = new ValidationError(
+                    'Remote resource "%remoteId%" is not allowed because it doesn\'t contain any of the allowed tags: "%tags%"',
+                    null,
+                    [
+                        '%remoteId%' => $remoteResource->getRemoteId(),
+                        '%tags%' => implode('", "', $allowedTags),
+                    ],
+                    'allowedTags',
+                );
+            }
         }
 
         return $validationErrors;
@@ -286,11 +335,29 @@ final class Type extends FieldType
     protected function createValueFromInput(mixed $inputValue): Value
     {
         return match (true) {
-            $inputValue instanceof RemoteResourceLocation => new Value($inputValue),
             $inputValue instanceof Value => $inputValue,
+            $inputValue instanceof RemoteResourceLocation => new Value([$inputValue]),
+            is_iterable($inputValue) => new Value($this->filterLocations($inputValue)),
             default => $this->getEmptyValue(),
         };
     }
 
     protected function checkValueStructure(SPIValue $value): void {}
+
+    /**
+     * @param iterable<mixed> $inputValue
+     *
+     * @return list<RemoteResourceLocation>
+     */
+    private function filterLocations(iterable $inputValue): array
+    {
+        $remoteResourceLocations = [];
+        foreach ($inputValue as $item) {
+            if ($item instanceof RemoteResourceLocation) {
+                $remoteResourceLocations[] = $item;
+            }
+        }
+
+        return $remoteResourceLocations;
+    }
 }

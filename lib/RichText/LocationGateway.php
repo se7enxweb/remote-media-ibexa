@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use DOMDocument;
 use DOMXPath;
+use Ibexa\Core\Persistence\Legacy\Content\Gateway as ContentGateway;
+use Netgen\RemoteMediaIbexa\IbexaVersion;
 
 use function array_fill;
 use function array_keys;
@@ -49,7 +51,7 @@ final class LocationGateway
         }
 
         $documents = $this->connection->fetchFirstColumn(
-            'SELECT data_text FROM ezcontentobject_attribute WHERE id IN (?) AND version = ?',
+            'SELECT data_text FROM ' . ContentGateway::CONTENT_FIELD_TABLE . ' WHERE id IN (?) AND version = ?',
             [$fieldIds, $versionNo],
             [Connection::PARAM_INT_ARRAY, ParameterType::INTEGER],
         );
@@ -93,13 +95,15 @@ final class LocationGateway
         // LIKE narrows down the documents, the custom tag stores the location ID as the text of an "ezvalue" element.
         // The documents are parsed to find the actual references.
         $documents = $this->connection->fetchFirstColumn(
-            'SELECT data_text FROM ezcontentobject_attribute WHERE data_type_string = ? AND data_text LIKE ? AND ('
+            'SELECT data_text FROM ' . ContentGateway::CONTENT_FIELD_TABLE
+            . ' WHERE data_type_string IN (?) AND data_text LIKE ? AND ('
             . implode(' OR ', array_fill(0, count($locationIds), 'data_text LIKE ?')) . ')',
             [
-                'ezrichtext',
+                IbexaVersion::RICHTEXT_FIELD_TYPES,
                 '%' . self::TAG_NAME . '%',
                 ...array_map(static fn (int $locationId): string => '%>' . $locationId . '</%', $locationIds),
             ],
+            [Connection::PARAM_STR_ARRAY],
         );
 
         foreach ($documents as $document) {
