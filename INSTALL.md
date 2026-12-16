@@ -27,20 +27,32 @@ This bundle will automatically install [Netgen Remote Media bundle](https://gith
 
 ## Database
 
-This bundle ships no migrations. Its table `ngrm_remote_media_content_link` is created by the Doctrine migrations of `netgen/remote-media-bundle`, which also create the tables of Netgen Remote Media itself. They require MySQL or MariaDB.
+The table of this bundle, `ngrm_remote_media_content_link`, is created by the Doctrine migrations of `netgen/remote-media-bundle`, together with the tables of Netgen Remote Media itself. Later changes to it are made by the Doctrine migrations of this bundle. Both require MySQL or MariaDB.
 
-All Netgen Remote Media packages share the migrations of `netgen/remote-media-bundle` and one version table, `ngrm_migration_versions`, because:
-
-* one command updates the database of every installed package, instead of a separate command and version table for each package
-* the table is always created after `ngrm_remote_resource_location` of Netgen Remote Media, which it references
-
-Run the migrations of `netgen/remote-media-bundle`:
+Run the migrations of `netgen/remote-media-bundle` first, then the ones of this bundle:
 
 ```
 php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml
+php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-ibexa/migrations/doctrine.yaml
 ```
 
-Run this command after every update of the bundles, for example as part of your deployment, so new migrations are applied. See the [Netgen Remote Media install instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/4.0/docs/INSTALL.md#database) for running it automatically from the Composer scripts.
+* The migrations of this bundle have their own version table, `ngrm_ibexa_migration_versions`.
+* They need the tables and columns created by the migrations of `netgen/remote-media-bundle`. If those are missing, they stop without changing anything and tell you which migrations to run first.
+
+Run both commands, in this order, after every update of the bundles, for example as part of your deployment, so new migrations are applied. You can also run them from the Composer `post-update-cmd` (and/or `post-install-cmd`) scripts in your `composer.json`:
+
+```json
+{
+    "scripts": {
+        "post-update-cmd": [
+            "@php bin/console doctrine:migrations:migrate --no-interaction --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml",
+            "@php bin/console doctrine:migrations:migrate --no-interaction --configuration=vendor/netgen/remote-media-ibexa/migrations/doctrine.yaml"
+        ]
+    }
+}
+```
+
+If your project generates its own migrations with `doctrine:migrations:diff`, exclude `ngrm_ibexa_migration_versions` too. Add it to the `--filter-expression` from the [Netgen Remote Media upgrade instructions](https://github.com/netgen/NetgenRemoteMediaBundle/blob/4.0/docs/UPGRADE.md#upgrade-from-301-to-302), otherwise the diff drops the table.
 
 ## Build admin assets
 

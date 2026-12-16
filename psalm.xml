@@ -8,6 +8,7 @@
     <projectFiles>
         <directory name="bundle" />
         <directory name="lib" />
+        <directory name="migrations" />
         <ignoreFiles>
             <directory name="vendor" />
         </ignoreFiles>

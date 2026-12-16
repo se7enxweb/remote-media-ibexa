@@ -15,3 +15,7 @@ parameters:
             paths:
                 - lib/FieldType/FieldStorage.php
                 - lib/RichText/FieldStorage.php
+        # DBAL 2 (Ibexa 4.6) names the class MySqlPlatform, DBAL 3 (Ibexa 5.0) MySQLPlatform
+        -
+            message: '#Class Doctrine\\DBAL\\Platforms\\MySqlPlatform referenced with incorrect case: Doctrine\\DBAL\\Platforms\\MySQLPlatform\.#'
+            path: migrations/Doctrine/Version020000.php

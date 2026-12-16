@@ -16,11 +16,17 @@ Follow the [Netgen Remote Media upgrade instructions](https://github.com/netgen/
 
 ### Database
 
-* Run the migrations of `netgen/remote-media-bundle`. `Version040200` removes the unique key on `field_id` and `version` of `ngrm_remote_media_content_link`, so a field can have several locations, and gives the locations of existing fields the position `0`:
+* This bundle now ships its own Doctrine migrations, with their own version table `ngrm_ibexa_migration_versions` (see [INSTALL.md](INSTALL.md#database)). Run the migrations of `netgen/remote-media-bundle` first, then the ones of this bundle:
 
     ```
     php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml
+    php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-ibexa/migrations/doctrine.yaml
     ```
+
+* Add the second command wherever the first one already runs, for example in your deployment or in the Composer scripts.
+* `Version020000` removes the unique key on `field_id` and `version` of `ngrm_remote_media_content_link`, so a field can have several locations. It also sets position `0` on the locations of existing fields.
+* It needs the `position` column added by `Version040000` of `netgen/remote-media-bundle`. Without it, the migration stops and changes nothing.
+* Its `down()` method restores the unique key. It refuses to run while any field version has more than one location, and reports how many do. Remove the extra locations first. The positions are kept.
 
 * Reindex the content, the search fields of the field type changed (see below):
 
