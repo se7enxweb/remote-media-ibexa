@@ -19,6 +19,10 @@ jobs:
         php: ['8.3', '8.4']
         symfony: ['~5.4.0', '~7.4.0']
         deps: ['normal']
+        exclude:
+          # Ibexa 4.6 with phpunit 10 doesn't resolve on PHP 8.4
+          - php: '8.4'
+            symfony: '~5.4.0'
         include:
           - php: '8.3'
             symfony: '~5.4.0'
@@ -40,6 +44,12 @@ jobs:
       - run: composer global require --no-scripts symfony/flex
 
       - run: composer config extra.symfony.require ${{ matrix.symfony }}
+
+      # ibexa/rest 5.0 requires api-platform/core 4.1, which has security advisories without fixes in 4.1
+      -
+        run: |
+          composer config --json policy.advisories.ignore '{"api-platform/core": {"constraint": "~4.1.0", "on-audit": false, "reason": "Required by ibexa/rest 5.0"}}'
+        if: ${{ matrix.symfony == '~7.4.0' }}
 
       -
         run: composer update --prefer-dist

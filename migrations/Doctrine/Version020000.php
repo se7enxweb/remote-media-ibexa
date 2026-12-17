@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Netgen\RemoteMediaIbexa\Migrations\Doctrine;
 
-use Doctrine\DBAL\Platforms\MySQLPlatform;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\MySqlPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
+use function class_exists;
 use function sprintf;
 
 /**
@@ -92,13 +94,17 @@ final class Version020000 extends AbstractMigration
     }
 
     /**
-     * All MySQL and MariaDB platforms extend `MySQLPlatform` in DBAL 3 (Ibexa 5.0) and `MySqlPlatform`
-     * in DBAL 2 (Ibexa 4.6), which PHP matches to `MySQLPlatform` (class names are case-insensitive).
+     * `AbstractMySQLPlatform` covers MySQL and MariaDB in DBAL 3 (Ibexa 5.0). DBAL 2 (Ibexa 4.6)
+     * has no `AbstractMySQLPlatform`, there all MySQL and MariaDB platforms extend `MySqlPlatform`.
      */
     private function abortIfNotMySql(): void
     {
+        $platform = $this->connection->getDatabasePlatform();
+
         $this->abortIf(
-            !$this->connection->getDatabasePlatform() instanceof MySQLPlatform,
+            class_exists(AbstractMySQLPlatform::class)
+                ? !$platform instanceof AbstractMySQLPlatform
+                : !$platform instanceof MySqlPlatform,
             'Migration can only be executed safely on MySQL.',
         );
     }

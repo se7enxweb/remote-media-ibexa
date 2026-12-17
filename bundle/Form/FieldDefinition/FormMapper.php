@@ -14,7 +14,6 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 
 use function array_combine;
 use function array_keys;
@@ -94,7 +93,6 @@ class FormMapper implements FieldDefinitionFormMapperInterface
             'label' => /* @Desc("Maximum number of resources (empty for no limit)") */ 'field_definition.ngremotemedia.input_upload_limit',
             'required' => false,
             'attr' => ['min' => 1],
-            'constraints' => [new GreaterThanOrEqual(1)],
         ]);
 
         $fieldDefinitionForm->add('disableUpload', CheckboxType::class, [
