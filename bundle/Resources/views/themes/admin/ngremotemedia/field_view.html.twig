@@ -9,7 +9,8 @@
             {% set remote_resource = remote_resource_location.remoteResource %}
 
             <div {{ block('field_attributes') }}>
-                <div class="ezimage-field ibexa-field-preview ibexa-field-preview--ezimage">
+                {# The image preview styles of Ibexa: ibexa-field-preview--ezimage on Ibexa 4.6, ibexa-field-preview--ibexa_image on Ibexa 5 #}
+                <div class="ibexa-field-preview ibexa-field-preview--ezimage ibexa-field-preview--ibexa_image">
                     <div class="ibexa-field-preview__image-wrapper">
                         <div class="ibexa-field-preview__image">
                             {% if remote_resource.type in ['image', 'video', 'audio'] %}

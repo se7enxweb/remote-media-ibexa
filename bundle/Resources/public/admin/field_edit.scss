@@ -98,13 +98,16 @@ $base-font-size: 16px;
     @include ngremotemedia-interface;
 }
 
-// The remote media element of the CKEditor 5 plugin in RichText
-.ibexa-field-edit--ezrichtext .ngremotemedia-wrapper .ngremotemedia-container {
+// The remote media element of the CKEditor 5 plugin in RichText.
+// The RichText field class is ibexa-field-edit--ezrichtext on Ibexa 4.6 and ibexa-field-edit--ibexa_richtext on Ibexa 5.
+.ibexa-field-edit--ezrichtext .ngremotemedia-wrapper .ngremotemedia-container,
+.ibexa-field-edit--ibexa_richtext .ngremotemedia-wrapper .ngremotemedia-container {
     @include ngremotemedia-interface;
 }
 
 // RichText shows an anchor icon next to each element with an ID, the interface elements are not anchors
 .ibexa-field-edit--ezrichtext .ibexa-data-source .ngremotemedia-wrapper [id]:not(.ibexa-data-source__richtext)::before,
+.ibexa-field-edit--ibexa_richtext .ibexa-data-source .ngremotemedia-wrapper [id]:not(.ibexa-data-source__richtext)::before,
 .ibexa-data-source--richtext .ngremotemedia-wrapper [id]:not(.ibexa-data-source__richtext)::before {
     content: none;
 }
