@@ -6,6 +6,7 @@ namespace Netgen\Bundle\RemoteMediaIbexaBundle\DependencyInjection;
 
 use Ibexa\Bundle\Core\DependencyInjection\Configuration\SiteAccessAware\ConfigurationProcessor;
 use Ibexa\Bundle\Core\DependencyInjection\Configuration\SiteAccessAware\ContextualizerInterface;
+use Netgen\RemoteMediaIbexa\IbexaVersion;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Loader\DelegatingLoader;
 use Symfony\Component\Config\Loader\LoaderResolver;
@@ -55,23 +56,37 @@ class NetgenRemoteMediaIbexaExtension extends Extension implements PrependExtens
 
     public function prepend(ContainerBuilder $container): void
     {
-        $prependConfigs = [
-            'ibexa.yaml' => 'ibexa',
-            'remote_media.yaml' => 'netgen_remote_media',
-            'doctrine.yaml' => 'doctrine',
-        ];
+        $container->prependExtensionConfig('ibexa', $this->loadConfig($container, 'ibexa.yaml'));
+        $container->prependExtensionConfig('netgen_remote_media', $this->loadConfig($container, 'remote_media.yaml'));
+        $container->prependExtensionConfig('doctrine', $this->loadConfig($container, 'doctrine.yaml'));
 
         // RichText configuration is only valid when IbexaFieldTypeRichTextBundle is enabled
         if ($container->hasExtension('ibexa_fieldtype_richtext')) {
-            $prependConfigs['ibexa_richtext.yaml'] = 'ibexa';
-            $prependConfigs['ibexa_fieldtype_richtext.yaml'] = 'ibexa_fieldtype_richtext';
-        }
+            $container->prependExtensionConfig(
+                'ibexa',
+                [
+                    'system' => [
+                        'admin_group' => [
+                            'fieldtypes' => [
+                                IbexaVersion::getRichTextFieldTypeIdentifier() => $this->loadConfig($container, 'ibexa_richtext.yaml'),
+                            ],
+                        ],
+                    ],
+                ],
+            );
 
-        foreach ($prependConfigs as $configFile => $prependConfig) {
-            $configFile = __DIR__ . '/../Resources/config/' . $configFile;
-            $config = Yaml::parse((string) file_get_contents($configFile));
-            $container->prependExtensionConfig($prependConfig, $config);
-            $container->addResource(new FileResource($configFile));
+            $container->prependExtensionConfig('ibexa_fieldtype_richtext', $this->loadConfig($container, 'ibexa_fieldtype_richtext.yaml'));
         }
+    }
+
+    /**
+     * @return mixed[]
+     */
+    private function loadConfig(ContainerBuilder $container, string $configFile): array
+    {
+        $configFile = __DIR__ . '/../Resources/config/' . $configFile;
+        $container->addResource(new FileResource($configFile));
+
+        return (array) Yaml::parse((string) file_get_contents($configFile));
     }
 }

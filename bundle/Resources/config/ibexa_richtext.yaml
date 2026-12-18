@@ -1,9 +1,7 @@
-system:
-    admin_group:
-        fieldtypes:
-            ezrichtext:
-                toolbar:
-                    ngremotemedia_group:
-                        buttons:
-                            ngremotemedia:
-                                priority: 5
+# Prepended to "ibexa.system.admin_group.fieldtypes.<RichText field type identifier>" by the bundle extension,
+# the identifier is "ezrichtext" on Ibexa 4.6 and "ibexa_richtext" on Ibexa 5
+toolbar:
+    ngremotemedia_group:
+        buttons:
+            ngremotemedia:
+                priority: 5

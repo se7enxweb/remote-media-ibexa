@@ -18,6 +18,7 @@ use Netgen\RemoteMediaIbexa\Migration\V2\WrongRemoteException;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 use function array_filter;
+use function array_map;
 use function array_values;
 use function count;
 use function in_array;
@@ -51,11 +52,8 @@ final class FieldMigrationTest extends MigrationTestCase
     {
         parent::setUp();
 
-        $this->connection->insert('ezcontentclass', ['id' => 1, 'version' => 0, 'identifier' => 'article']);
-        $this->connection->insert(
-            'ezcontentclass_attribute',
-            ['id' => 10, 'version' => 0, 'contentclass_id' => 1, 'identifier' => 'image', 'data_type_string' => 'ngremotemedia'],
-        );
+        $this->insertContentType(1, 'article');
+        $this->insertFieldDefinition(10, 1, 'image', 'ngremotemedia');
 
         $provider = self::createStub(ProviderInterface::class);
         $provider->method('search')->willReturnCallback(
@@ -124,6 +122,9 @@ final class FieldMigrationTest extends MigrationTestCase
             ],
             $this->loadLocations(),
         );
+
+        // Field values are lists ordered by position
+        self::assertSame([0], array_map('intval', $this->connection->fetchFirstColumn('SELECT DISTINCT position FROM ngrm_remote_resource_location')));
     }
 
     public function testMigrateFieldsComparesWithCloudinaryValues(): void

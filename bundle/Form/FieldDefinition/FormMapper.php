@@ -11,6 +11,7 @@ use Netgen\RemoteMedia\Core\Resolver\Variation as VariationResolver;
 use Netgen\RemoteMedia\Form\Type\RemoteMediaFolderType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
 
@@ -85,6 +86,13 @@ class FormMapper implements FieldDefinitionFormMapperInterface
             'property_path' => 'fieldSettings[locationSource]',
             'label' => /* @Desc("Location source") */ 'field_definition.ngremotemedia.input_location_source',
             'required' => false,
+        ]);
+
+        $fieldDefinitionForm->add('uploadLimit', IntegerType::class, [
+            'property_path' => 'fieldSettings[uploadLimit]',
+            'label' => /* @Desc("Maximum number of resources (empty for no limit)") */ 'field_definition.ngremotemedia.input_upload_limit',
+            'required' => false,
+            'attr' => ['min' => 1],
         ]);
 
         $fieldDefinitionForm->add('disableUpload', CheckboxType::class, [

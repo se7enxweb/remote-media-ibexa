@@ -10,15 +10,16 @@ use Ibexa\Contracts\Core\Repository\FieldTypeService;
 use Ibexa\Core\MVC\Symfony\Security\Authorization\Attribute;
 use Netgen\RemoteMedia\Form\Type\RemoteMediaType;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
+use function array_key_exists;
 use function array_values;
 
 class FieldValueFormMapper implements FieldValueFormMapperInterface
 {
     public function __construct(
         private readonly FieldTypeService $fieldTypeService,
-        private readonly Security $security,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
     ) {}
 
     public function mapFieldValueForm(FormInterface $fieldForm, FieldData $data): void
@@ -32,7 +33,7 @@ class FieldValueFormMapper implements FieldValueFormMapperInterface
         $contentTypeIdentifier = $content?->getContentType()->identifier ?? 'default';
 
         $locationSource = $fieldSettings['locationSource'] ?? 'ibexa_content_' . $contentTypeIdentifier . '_' . $fieldDefinition->identifier;
-        $disableUpload = !$this->security->isGranted(new Attribute('ngrm', 'upload')) || $fieldSettings['disableUpload'];
+        $disableUpload = !$this->authorizationChecker->isGranted(new Attribute('ngrm', 'upload')) || $fieldSettings['disableUpload'];
 
         $fieldForm->add(
             $formConfig->getFormFactory()->createBuilder()
@@ -51,6 +52,8 @@ class FieldValueFormMapper implements FieldValueFormMapperInterface
                         'disable_upload' => $disableUpload,
                         'parent_folder' => $fieldSettings['parentFolder'],
                         'folder' => $fieldSettings['folder'],
+                        // null is no limit, field definitions without the setting accept one resource
+                        'upload_limit' => array_key_exists('uploadLimit', $fieldSettings) ? $fieldSettings['uploadLimit'] : 1,
                     ],
                 )
                 ->setAutoInitialize(false)

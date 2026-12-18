@@ -6,11 +6,12 @@ namespace Netgen\Bundle\RemoteMediaIbexaBundle\Tests\DependencyInjection;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Ibexa\AdminUi\Component\TwigComponent;
 use Ibexa\Bundle\FieldTypeRichText\IbexaFieldTypeRichTextBundle;
 use Ibexa\Contracts\Core\Persistence\Content\VersionInfo;
 use Ibexa\Core\FieldType\Url\UrlStorage\Gateway\DoctrineStorage as UrlGateway;
+use Ibexa\Core\Persistence\Legacy\Content\Gateway as ContentGateway;
 use Ibexa\FieldTypeRichText\FieldType\RichText\RichTextStorage;
+use Ibexa\TwigComponents\Component\TemplateComponent;
 use Netgen\RemoteMedia\API\ProviderInterface;
 use Netgen\RemoteMedia\API\Values\RemoteResource;
 use Netgen\RemoteMedia\API\Values\RemoteResourceLocation;
@@ -39,21 +40,21 @@ final class RichTextFieldStorageTest extends TestCase
     {
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
         $connection->executeStatement(
-            'CREATE TABLE ezcontentobject_attribute (id INTEGER NOT NULL, version INTEGER NOT NULL, '
+            'CREATE TABLE ' . ContentGateway::CONTENT_FIELD_TABLE . ' (id INTEGER NOT NULL, version INTEGER NOT NULL, '
             . 'data_type_string VARCHAR(50) NOT NULL, data_text TEXT, PRIMARY KEY (id, version))',
         );
         $connection->executeStatement(
             'CREATE TABLE ngrm_remote_media_content_link (id INTEGER PRIMARY KEY, field_id INTEGER NOT NULL, '
             . 'version INTEGER NOT NULL, remote_resource_location_id INTEGER NOT NULL)',
         );
-        $connection->executeStatement('CREATE TABLE ezurl (id INTEGER PRIMARY KEY, url TEXT)');
+        $connection->executeStatement('CREATE TABLE ' . UrlGateway::URL_TABLE . ' (id INTEGER PRIMARY KEY, url TEXT)');
         $connection->executeStatement(
-            'CREATE TABLE ezurl_object_link (contentobject_attribute_id INTEGER NOT NULL, '
+            'CREATE TABLE ' . UrlGateway::URL_LINK_TABLE . ' (contentobject_attribute_id INTEGER NOT NULL, '
             . 'contentobject_attribute_version INTEGER NOT NULL, url_id INTEGER NOT NULL)',
         );
 
         $connection->insert(
-            'ezcontentobject_attribute',
+            ContentGateway::CONTENT_FIELD_TABLE,
             [
                 'id' => 10,
                 'version' => 2,
@@ -62,8 +63,8 @@ final class RichTextFieldStorageTest extends TestCase
                     . '<ezvalue key="locationId">7</ezvalue></ezconfig></eztemplate></section>',
             ],
         );
-        $connection->insert('ezurl', ['id' => 1, 'url' => 'https://example.com']);
-        $connection->insert('ezurl_object_link', ['contentobject_attribute_id' => 10, 'contentobject_attribute_version' => 2, 'url_id' => 1]);
+        $connection->insert(UrlGateway::URL_TABLE, ['id' => 1, 'url' => 'https://example.com']);
+        $connection->insert(UrlGateway::URL_LINK_TABLE, ['contentobject_attribute_id' => 10, 'contentobject_attribute_version' => 2, 'url_id' => 1]);
 
         $removedLocationIds = [];
         $provider = $this->createMock(ProviderInterface::class);
@@ -93,13 +94,13 @@ final class RichTextFieldStorageTest extends TestCase
         self::assertInstanceOf(FieldStorage::class, $storage);
 
         $storage->deleteFieldData(new VersionInfo(['versionNo' => 2]), [10], []);
-        $connection->executeStatement('DELETE FROM ezcontentobject_attribute WHERE id = 10 AND version = 2');
+        $connection->executeStatement('DELETE FROM ' . ContentGateway::CONTENT_FIELD_TABLE . ' WHERE id = 10 AND version = 2');
         $locationCleaner = $container->get(LocationCleaner::class);
         self::assertInstanceOf(LocationCleaner::class, $locationCleaner);
         $locationCleaner->cleanUp();
 
         self::assertSame([7], $removedLocationIds);
-        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM ezurl_object_link'));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM ' . UrlGateway::URL_LINK_TABLE));
     }
 
     private function buildContainer(): ContainerBuilder
@@ -113,7 +114,7 @@ final class RichTextFieldStorageTest extends TestCase
 
         $container->register(UrlGateway::class, UrlGateway::class)
             ->addArgument(new Reference('ibexa.api.storage_engine.legacy.connection'));
-        $container->register(TwigComponent::class, TwigComponent::class)->setAbstract(true);
+        $container->register(TemplateComponent::class, TemplateComponent::class)->setAbstract(true);
 
         // Injected into the RichText storage since ibexa/fieldtype-richtext 4.6.33
         $container->register(

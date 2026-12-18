@@ -11,23 +11,24 @@
         {% set force_video = parameters.force_video is defined and parameters.force_video is same as true %}
         {% set use_thumbnail = parameters.use_thumbnail is defined and parameters.use_thumbnail is same as true %}
 
-        {% set remote_resource_location = field.value.remoteResourceLocation %}
-        {% set remote_resource = field.value.remoteResourceLocation.remoteResource %}
-
         <div {{ block('field_attributes') }}>
-            {% if remote_resource.public or ngrm_ibexa_can_read_protected() %}
-                {% if remote_resource.protected %}
-                    {% set remote_resource_location = ngrm_authenticate_remote_resource_location(remote_resource_location, 300) %}
-                {% endif %}
+            {% for remote_resource_location in field.value.remoteResourceLocations %}
+                {% set remote_resource = remote_resource_location.remoteResource %}
 
-                {% if raw_variation %}
-                    {{ ngrm_remote_resource_raw_variation_html_tag(remote_resource_location.remoteResource, raw_variation, html_attributes, force_video, use_thumbnail)|raw }}
-                {% elseif variation %}
-                    {{ ngrm_remote_resource_variation_html_tag(remote_resource_location, variation_group, variation, html_attributes, force_video, use_thumbnail)|raw }}
-                {% else %}
-                    {{ ngrm_remote_resource_location_html_tag(remote_resource_location, html_attributes, force_video, use_thumbnail)|raw }}
+                {% if remote_resource.public or ngrm_ibexa_can_read_protected() %}
+                    {% if remote_resource.protected %}
+                        {% set remote_resource_location = ngrm_authenticate_remote_resource_location(remote_resource_location, 300) %}
+                    {% endif %}
+
+                    {% if raw_variation %}
+                        {{ ngrm_remote_resource_raw_variation_html_tag(remote_resource_location.remoteResource, raw_variation, html_attributes, force_video, use_thumbnail)|raw }}
+                    {% elseif variation %}
+                        {{ ngrm_remote_resource_variation_html_tag(remote_resource_location, variation_group, variation, html_attributes, force_video, use_thumbnail)|raw }}
+                    {% else %}
+                        {{ ngrm_remote_resource_location_html_tag(remote_resource_location, html_attributes, force_video, use_thumbnail)|raw }}
+                    {% endif %}
                 {% endif %}
-            {% endif %}
+            {% endfor %}
         </div>
     {% endif %}
 {% endapply %}

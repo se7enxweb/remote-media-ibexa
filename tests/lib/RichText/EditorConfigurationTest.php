@@ -7,6 +7,8 @@ namespace Netgen\RemoteMediaIbexa\Tests\RichText;
 use Ibexa\Contracts\Core\SiteAccess\ConfigResolverInterface;
 use Ibexa\Core\MVC\Symfony\Security\Authorization\Attribute;
 use Netgen\Bundle\RemoteMediaBundle\Controller\Configuration as ConfigurationController;
+use Netgen\Bundle\RemoteMediaBundle\Security\CsrfProtection;
+use Netgen\Bundle\RemoteMediaBundle\Translation\VueTranslations;
 use Netgen\RemoteMedia\Core\Provider\Cloudinary\CloudinaryProvider;
 use Netgen\RemoteMedia\Core\Resolver\Variation as VariationResolver;
 use Netgen\RemoteMedia\Core\Transformation\Registry;
@@ -15,8 +17,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Security;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function array_keys;
@@ -38,11 +43,16 @@ final class EditorConfigurationTest extends TestCase
         'upload_context' => [],
     ];
 
-    private MockObject&Security $security;
+    private AuthorizationCheckerInterface&MockObject $authorizationChecker;
+
+    private MockObject&TokenStorageInterface $tokenStorage;
+
+    private ?CsrfProtection $csrfProtection = null;
 
     protected function setUp(): void
     {
-        $this->security = $this->createMock(Security::class);
+        $this->authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $this->tokenStorage = $this->createMock(TokenStorageInterface::class);
     }
 
     public function testConfiguration(): void
@@ -67,6 +77,22 @@ final class EditorConfigurationTest extends TestCase
         self::assertSame(['id' => 'media', 'label' => 'media'], $configuration['config']['parentFolder']);
         self::assertSame(['source' => 'ibexa'], $configuration['config']['uploadContext']);
         self::assertSame('article_body', $configuration['source']);
+        self::assertSame('ngrm.edit.vue.browse.title', $configuration['config']['translations']['browse_title']);
+        self::assertArrayNotHasKey('csrfToken', $configuration['config']);
+    }
+
+    public function testCsrfToken(): void
+    {
+        $tokenManager = $this->createMock(CsrfTokenManagerInterface::class);
+        $tokenManager
+            ->method('getToken')
+            ->with(CsrfProtection::TOKEN_ID)
+            ->willReturn(new CsrfToken(CsrfProtection::TOKEN_ID, 'token'));
+
+        $this->csrfProtection = new CsrfProtection(true, $tokenManager);
+
+        // Passed through from the remote media configuration, the interface sends it with the requests changing data
+        self::assertSame('token', $this->getConfiguration()['config']['csrfToken']);
     }
 
     public function testEndpoints(): void
@@ -97,8 +123,8 @@ final class EditorConfigurationTest extends TestCase
 
     public function testUploadAllowedWithPolicy(): void
     {
-        $this->security->method('getToken')->willReturn($this->createMock(TokenInterface::class));
-        $this->security
+        $this->tokenStorage->method('getToken')->willReturn($this->createMock(TokenInterface::class));
+        $this->authorizationChecker
             ->expects(self::once())
             ->method('isGranted')
             ->with(new Attribute('ngrm', 'upload'))
@@ -109,24 +135,24 @@ final class EditorConfigurationTest extends TestCase
 
     public function testUploadDisabledWithoutPolicy(): void
     {
-        $this->security->method('getToken')->willReturn($this->createMock(TokenInterface::class));
-        $this->security->method('isGranted')->willReturn(false);
+        $this->tokenStorage->method('getToken')->willReturn($this->createMock(TokenInterface::class));
+        $this->authorizationChecker->method('isGranted')->willReturn(false);
 
         self::assertTrue($this->getConfiguration()['config']['disableUpload']);
     }
 
     public function testUploadDisabledWithoutToken(): void
     {
-        $this->security->method('getToken')->willReturn(null);
-        $this->security->expects(self::never())->method('isGranted');
+        $this->tokenStorage->method('getToken')->willReturn(null);
+        $this->authorizationChecker->expects(self::never())->method('isGranted');
 
         self::assertTrue($this->getConfiguration()['config']['disableUpload']);
     }
 
     public function testUploadDisabledBySetting(): void
     {
-        $this->security->method('getToken')->willReturn($this->createMock(TokenInterface::class));
-        $this->security->method('isGranted')->willReturn(true);
+        $this->tokenStorage->method('getToken')->willReturn($this->createMock(TokenInterface::class));
+        $this->authorizationChecker->method('isGranted')->willReturn(true);
 
         self::assertTrue($this->getConfiguration(['disable_upload' => true])['config']['disableUpload']);
     }
@@ -174,9 +200,17 @@ final class EditorConfigurationTest extends TestCase
 
         $editorConfiguration = new EditorConfiguration(
             $configResolver,
-            new ConfigurationController($router, $translator, $variationResolver, CloudinaryProvider::FOLDER_MODE_DYNAMIC, false),
+            new ConfigurationController(
+                $router,
+                new VueTranslations($translator),
+                $variationResolver,
+                CloudinaryProvider::FOLDER_MODE_DYNAMIC,
+                false,
+                $this->csrfProtection,
+            ),
             $router,
-            $this->security,
+            $this->authorizationChecker,
+            $this->tokenStorage,
         );
 
         return $editorConfiguration->getConfiguration();

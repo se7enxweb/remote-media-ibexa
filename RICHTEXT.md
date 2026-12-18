@@ -9,12 +9,13 @@ No imports are needed, everything is registered by the bundle:
 
 * the CKEditor plugin is added to the RichText editor build through
   `Resources/encore/ibexa.richtext.config.manager.js`
-* the plugin configuration is exposed as `ibexa.richText.ngremotemedia` by an admin UI component
-  (`script-head` group), so it is built only when the admin UI layout is rendered
+* the plugin configuration is exposed as `ibexa.richText.ngremotemedia` by an admin UI Twig component
+  (`admin-ui-script-head` group), so it is built only when the admin UI layout is rendered
 * the `ngremotemedia` custom tag and the toolbar button (`admin_group`) are prepended to the configuration when
   `IbexaFieldTypeRichTextBundle` is enabled
 
-Rebuild the admin assets after installing or updating the bundle, including the `richtext` build:
+Rebuild the admin assets after installing or updating the bundle, including the `richtext` build
+(`--frontend-configs-name richtext` on Ibexa 5.0):
 
 ```
 php bin/console ibexa:encore:compile --config-name richtext
@@ -81,7 +82,7 @@ A scope overrides only the settings it defines. The editor offers crop variation
 the admin siteaccess, while the site renders with the group of its own siteaccess, so keep `variation_group` the
 same for both (e.g. set it in the `default` scope).
 
-The toolbar button is configured as usual for RichText:
+The toolbar button is configured as usual for RichText (`ibexa_richtext` instead of `ezrichtext` on Ibexa 5.0):
 
 ```yaml
 ibexa:
@@ -127,5 +128,5 @@ ibexa_fieldtype_richtext:
             template: '@ibexadesign/richtext/remote_media.html.twig'
 ```
 
-The custom tag is intentionally not enabled in `fieldtypes.ezrichtext.custom_tags`, as that would add the generic
+The custom tag is intentionally not enabled in `fieldtypes.ezrichtext.custom_tags` (`ibexa_richtext` on Ibexa 5.0), as that would add the generic
 custom tag button and form to the editor.

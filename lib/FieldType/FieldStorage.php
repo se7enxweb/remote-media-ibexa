@@ -19,7 +19,7 @@ final class FieldStorage implements FieldStorageInterface
         private readonly Gateway $gateway,
     ) {}
 
-    public function storeFieldData(VersionInfo $versionInfo, Field $field, array $context): ?bool
+    public function storeFieldData(VersionInfo $versionInfo, Field $field, array $context = []): ?bool
     {
         $hash = $field->value->externalData;
 
@@ -32,12 +32,12 @@ final class FieldStorage implements FieldStorageInterface
         return $this->gateway->storeFieldData($versionInfo, $field);
     }
 
-    public function getFieldData(VersionInfo $versionInfo, Field $field, array $context): void
+    public function getFieldData(VersionInfo $versionInfo, Field $field, array $context = []): void
     {
         $this->gateway->getFieldData($versionInfo, $field);
     }
 
-    public function deleteFieldData(VersionInfo $versionInfo, array $fieldIds, array $context): bool
+    public function deleteFieldData(VersionInfo $versionInfo, array $fieldIds, array $context = []): bool
     {
         $this->gateway->deleteFieldData($versionInfo, $fieldIds);
 
@@ -52,12 +52,12 @@ final class FieldStorage implements FieldStorageInterface
     /**
      * @return \Ibexa\Contracts\Core\Search\Field[]
      */
-    public function getIndexData(VersionInfo $versionInfo, Field $field, array $context): array
+    public function getIndexData(VersionInfo $versionInfo, Field $field, array $context = []): array
     {
         return [];
     }
 
-    public function copyLegacyField(VersionInfo $versionInfo, Field $field, Field $originalField, array $context): ?bool
+    public function copyLegacyField(VersionInfo $versionInfo, Field $field, Field $originalField, array $context = []): ?bool
     {
         if ($originalField->value->externalData === null) {
             return false;

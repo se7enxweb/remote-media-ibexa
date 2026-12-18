@@ -25,6 +25,7 @@
         <include>
             <directory suffix=".php">lib</directory>
             <directory suffix=".php">bundle</directory>
+            <directory suffix=".php">migrations</directory>
         </include>
         <exclude>
             <directory>bundle/Resources</directory>

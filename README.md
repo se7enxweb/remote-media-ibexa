@@ -1,6 +1,6 @@
 # Netgen Remote Media & Ibexa CMS integration
 
-This bundle provides an integration of [Netgen Remote Media](https://github.com/netgen/NetgenRemoteMediaBundle/tree/3.0) for Ibexa CMS.
+This bundle provides an integration of [Netgen Remote Media](https://github.com/netgen/NetgenRemoteMediaBundle/tree/4.0) for Ibexa CMS 4.6 and 5.0.
 
 ## Installation instructions
 

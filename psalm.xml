@@ -8,6 +8,7 @@
     <projectFiles>
         <directory name="bundle" />
         <directory name="lib" />
+        <directory name="migrations" />
         <ignoreFiles>
             <directory name="vendor" />
         </ignoreFiles>
@@ -31,6 +32,8 @@
         <RedundantConditionGivenDocblockType>
             <errorLevel type="suppress">
                 <file name="lib/Persistence/Legacy/FieldValueConverter.php" />
+                <!-- AbstractMySQLPlatform doesn't exist in DBAL 2 (Ibexa 4.6), the check runs only when it does -->
+                <file name="migrations/Doctrine/Version020000.php" />
             </errorLevel>
         </RedundantConditionGivenDocblockType>
 
@@ -46,6 +49,14 @@
                 <referencedMethod name="Ibexa\Core\Repository\Values\Content\Content::getContentType" />
             </errorLevel>
         </InternalMethod>
+
+        <!-- The table name constants of the legacy gateways are the only names valid in both Ibexa 4.6 and 5.0 -->
+        <InternalClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Ibexa\Core\Persistence\Legacy\Content\Gateway" />
+                <referencedClass name="Ibexa\Core\Persistence\Legacy\Content\Type\Gateway" />
+            </errorLevel>
+        </InternalClass>
 
         <DocblockTypeContradiction>
             <errorLevel type="suppress">

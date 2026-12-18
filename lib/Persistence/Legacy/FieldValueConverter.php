@@ -39,12 +39,16 @@ class FieldValueConverter implements Converter
 
     public function toFieldDefinition(StorageFieldDefinition $storageDef, FieldDefinition $fieldDef): void
     {
+        $fieldSettings = &$fieldDef->fieldTypeConstraints->fieldSettings;
+
+        // Field definitions stored before 2.0 have no upload limit, they accepted one resource
+        $fieldSettings['uploadLimit'] = 1;
+
         if ($storageDef->dataText5 === null || $storageDef->dataText5 === '') {
             return;
         }
 
         $settingsData = json_decode($storageDef->dataText5, true, 512, JSON_THROW_ON_ERROR);
-        $fieldSettings = &$fieldDef->fieldTypeConstraints->fieldSettings;
 
         if (!is_array($settingsData)) {
             return;
@@ -80,6 +84,10 @@ class FieldValueConverter implements Converter
 
         if (array_key_exists('folder', $settingsData)) {
             $fieldSettings['folder'] = $settingsData['folder'];
+        }
+
+        if (array_key_exists('uploadLimit', $settingsData)) {
+            $fieldSettings['uploadLimit'] = $settingsData['uploadLimit'];
         }
     }
 

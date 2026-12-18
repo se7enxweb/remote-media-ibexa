@@ -11,7 +11,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use DOMDocument;
 use Ibexa\Contracts\Core\SiteAccess\ConfigResolverInterface;
 use Ibexa\Contracts\FieldTypeRichText\RichText\ValidatorInterface;
+use Ibexa\Core\Persistence\Legacy\Content\Gateway as ContentGateway;
 use Netgen\RemoteMedia\API\Values\RemoteResourceLocation;
+use Netgen\RemoteMediaIbexa\IbexaVersion;
 use Throwable;
 
 use function array_diff;
@@ -35,11 +37,6 @@ use const LIBXML_NONET;
  */
 final class RichTextMigration
 {
-    private const FIELD_TYPE = 'ezrichtext';
-
-    // Ibexa 4 legacy storage tables (the constants of the storage gateways are internal)
-    private const FIELD_TABLE = 'ezcontentobject_attribute';
-
     /**
      * IDs of locations created during the run, by field ID, remote ID, crop settings and caption override, so
      * versions of a field share the location of the same tag. The editor works on copies of the locations it
@@ -190,7 +187,7 @@ final class RichTextMigration
             }
 
             $connection->update(
-                self::FIELD_TABLE,
+                ContentGateway::CONTENT_FIELD_TABLE,
                 ['data_text' => $document->saveXML()],
                 ['id' => (int) $row['id'], 'version' => (int) $row['version']],
             );
@@ -328,10 +325,10 @@ final class RichTextMigration
     private function createFieldsQuery(): QueryBuilder
     {
         return $this->getConnection()->createQueryBuilder()
-            ->from(self::FIELD_TABLE, 'f')
-            ->where('f.data_type_string = :field_type')
+            ->from(ContentGateway::CONTENT_FIELD_TABLE, 'f')
+            ->where('f.data_type_string IN (:field_types)')
             ->andWhere('f.data_text LIKE :tag')
-            ->setParameter('field_type', self::FIELD_TYPE)
+            ->setParameter('field_types', IbexaVersion::RICHTEXT_FIELD_TYPES, Connection::PARAM_STR_ARRAY)
             ->setParameter('tag', '%name="ngremotemedia"%');
     }
 

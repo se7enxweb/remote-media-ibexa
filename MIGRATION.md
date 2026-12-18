@@ -41,11 +41,13 @@ don't need before the migration (see below), so it has less to migrate.
 
 1. Back up the database.
 
-2. Create the tables of Netgen Remote Media 3 with the Doctrine migrations of `netgen/remote-media-bundle`, which
-   also create the `ngrm_remote_media_content_link` table of this bundle (see [INSTALL.md](INSTALL.md#database)):
+2. Create the tables of Netgen Remote Media with the Doctrine migrations of `netgen/remote-media-bundle`, which
+   also create the `ngrm_remote_media_content_link` table of this bundle, then run the migrations of this bundle
+   (see [INSTALL.md](INSTALL.md#database)):
 
    ```
    php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-bundle/migrations/doctrine.yaml
+   php bin/console doctrine:migrations:migrate --configuration=vendor/netgen/remote-media-ibexa/migrations/doctrine.yaml
    ```
 
    Don't use `doctrine:schema:update`: the Ibexa tables aren't mapped with Doctrine ORM, so it would drop them.
