@@ -15,7 +15,7 @@
         {% set remote_resource = field.value.remoteResourceLocation.remoteResource %}
 
         <div {{ block('field_attributes') }}>
-            {% if remote_resource.public or is_granted('ibexa:ngrm:read_protected') %}
+            {% if remote_resource.public or ngrm_ibexa_can_read_protected() %}
                 {% if remote_resource.protected %}
                     {% set remote_resource_location = ngrm_authenticate_remote_resource_location(remote_resource_location, 300) %}
                 {% endif %}
@@ -25,7 +25,7 @@
                 {% elseif variation %}
                     {{ ngrm_remote_resource_variation_html_tag(remote_resource_location, variation_group, variation, html_attributes, force_video, use_thumbnail)|raw }}
                 {% else %}
-                    {{ ngrm_remote_resource_html_tag(remote_resource_location.remoteResource, html_attributes, force_video, use_thumbnail)|raw }}
+                    {{ ngrm_remote_resource_location_html_tag(remote_resource_location, html_attributes, force_video, use_thumbnail)|raw }}
                 {% endif %}
             {% endif %}
         </div>
