@@ -11,9 +11,9 @@
   ],
   "require": {
     "php": "^8.3",
-    "ibexa/core": "^4.6.20 || ^5.0",
-    "ibexa/admin-ui": "^4.6.20 || ^5.0",
-    "ibexa/fieldtype-richtext": "^4.6.20 || ^5.0",
+    "se7enxweb/exponential-platform-dxp-core": "^4.6.33.1 || ^5.1.4",
+    "se7enxweb/admin-ui": "^4.6.33.1 || ^5.0.11.1",
+    "se7enxweb/fieldtype-richtext": "^4.6.33.1 || ^5.0.11.1",
     "doctrine/doctrine-migrations-bundle": "^3.2",
     "netgen/remote-media-bundle": "^4.0",
     "symfony/polyfill-mbstring": "^1.31"
