@@ -11,9 +11,9 @@
   ],
   "require": {
     "php": "^8.1",
-    "se7enxweb/exponential-platform-dxp-core": "^4.6.24",
-    "se7enxweb/admin-ui": "^4.6.26",
-    "ibexa/fieldtype-richtext": "^4.4",
+    "se7enxweb/exponential-platform-dxp-core": "^4.6.33.1",
+    "se7enxweb/admin-ui": "^4.6.33.1",
+    "se7enxweb/fieldtype-richtext": "^4.6.33.1",
     "netgen/remote-media-bundle": "^3.3",
     "symfony/polyfill-mbstring": "^1.31"
   },
